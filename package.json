@@ -1,0 +1,31 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Krikbuzz Live — Real-time cricket match centre, predictions, moderated fan chat, and grounded AI assistant",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @krikbuzz/api --filter @krikbuzz/web dev",
+    "dev:api": "pnpm --filter @krikbuzz/api dev",
+    "dev:web": "pnpm --filter @krikbuzz/web dev",
+    "build:packages": "pnpm --filter @krikbuzz/config --filter @krikbuzz/shared-types --filter @krikbuzz/validation build",
+    "build": "pnpm run build:packages && pnpm --filter @krikbuzz/api build && pnpm --filter @krikbuzz/web build",
+    "lint": "pnpm --filter @krikbuzz/api lint && pnpm --filter @krikbuzz/web lint",
+    "typecheck": "pnpm run build:packages && pnpm --filter @krikbuzz/api typecheck && pnpm --filter @krikbuzz/web typecheck",
+    "test": "pnpm --filter @krikbuzz/api test",
+    "test:e2e": "pnpm --filter @krikbuzz/api test:e2e",
+    "test:load": "node tests/load/ws-load.mjs",
+    "db:generate": "pnpm --filter @krikbuzz/api db:generate",
+    "db:migrate": "pnpm --filter @krikbuzz/api db:migrate",
+    "db:migrate:deploy": "pnpm --filter @krikbuzz/api db:migrate:deploy",
+    "db:seed": "pnpm --filter @krikbuzz/api db:seed",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.3"
+  }
+}

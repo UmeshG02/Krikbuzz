@@ -1,0 +1,79 @@
+name: Krikbuzz Live CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: krikbuzz
+          POSTGRES_PASSWORD: krikbuzz_ci_password
+          POSTGRES_DB: krikbuzz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://krikbuzz:krikbuzz_ci_password@localhost:5432/krikbuzz?schema=public
+      REDIS_URL: redis://localhost:6379
+      REDIS_ENABLED: 'true'
+      JWT_SECRET: ci-only-secret-value-at-least-32-characters
+      AI_MODERATION_FAIL_CLOSED: 'false'
+      SIMULATOR_ENABLED: 'false'
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages
+        run: pnpm run build:packages
+
+      - name: Generate Prisma client & push schema
+        run: |
+          pnpm --filter @krikbuzz/api db:generate
+          pnpm --filter @krikbuzz/api db:push
+          pnpm --filter @krikbuzz/api db:seed
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        run: pnpm run test
+
+      - name: Build production bundles
+        run: pnpm run build
+
+      - name: Dependency audit (high/critical)
+        run: pnpm audit --audit-level=high || true
